@@ -370,54 +370,68 @@
       z-index: 3;
     }
 
-    /* Discreet Admin Preview at bottom of countdown */
+    /* Discreet Admin Preview below countdown date */
     .admin-wrap {
-      position: fixed;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
+      position: relative;
+      z-index: 100;
+      margin-top: 0.65rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.55rem;
+      pointer-events: auto;
     }
 
     .admin-toggle {
-      background: none;
-      border: 1px solid rgba(255, 143, 177, 0.16);
+      background: rgba(255, 143, 177, 0.16);
+      border: 1px solid rgba(255, 143, 177, 0.55);
       border-radius: 999px;
-      color: rgba(255, 241, 245, 0.34);
+      color: var(--text);
       font-family: 'Cairo', sans-serif;
-      font-size: 0.72rem;
-      padding: 0.25rem 0.7rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.42rem 1.25rem;
       cursor: pointer;
-      transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+      box-shadow: 0 0 14px rgba(255, 46, 116, 0.22);
+      transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      pointer-events: auto;
     }
 
     .admin-toggle:hover,
     .admin-toggle:focus-visible {
-      color: rgba(255, 241, 245, 0.8);
-      border-color: rgba(255, 143, 177, 0.45);
-      background: rgba(45, 10, 78, 0.45);
+      background: rgba(255, 46, 116, 0.34);
+      border-color: var(--pink);
+      box-shadow: 0 0 20px rgba(255, 46, 116, 0.45);
+      transform: translateY(-1px);
       outline: none;
+    }
+
+    .admin-toggle:active {
+      transform: scale(0.95);
     }
 
     .admin-panel {
       display: none;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.35rem 0.5rem;
+      gap: 0.45rem;
+      padding: 0.38rem 0.55rem;
       border-radius: 999px;
-      background: rgba(13, 2, 33, 0.82);
-      border: 1px solid rgba(255, 143, 177, 0.35);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      background: rgba(13, 2, 33, 0.88);
+      border: 1px solid rgba(255, 143, 177, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 46, 116, 0.25);
+      pointer-events: auto;
     }
 
     .admin-panel.open {
       display: flex;
+    }
+
+    .admin-error {
+      font-size: 0.8rem;
+      color: var(--pink);
+      min-height: 1.1em;
     }
 
     .admin-panel.shake {
@@ -433,20 +447,22 @@
     }
 
     .admin-input {
-      width: 130px;
+      width: 145px;
       background: transparent;
       border: none;
       color: var(--text);
       font-family: 'Cairo', sans-serif;
-      font-size: 0.82rem;
-      padding: 0.25rem 0.55rem;
+      font-size: 0.9rem;
+      padding: 0.3rem 0.6rem;
       outline: none;
       direction: ltr;
       text-align: center;
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     .admin-input::placeholder {
-      color: rgba(255, 241, 245, 0.42);
+      color: rgba(255, 241, 245, 0.5);
       direction: rtl;
     }
 
@@ -456,9 +472,9 @@
       background: linear-gradient(135deg, var(--rose) 0%, var(--pink) 100%);
       color: #fff;
       font-family: 'Cairo', sans-serif;
-      font-size: 0.78rem;
+      font-size: 0.85rem;
       font-weight: 700;
-      padding: 0.28rem 0.85rem;
+      padding: 0.34rem 1.05rem;
       cursor: pointer;
     }
 
@@ -1158,11 +1174,12 @@
     <p class="cd-date-hint">١ يناير ٢٠٢٧ — ١٢:٠٠ بالليل</p>
 
     <div class="admin-wrap">
+      <button id="admin-toggle" class="admin-toggle" type="button">🔒 دخول أدمن</button>
       <form id="admin-panel" class="admin-panel" autocomplete="off">
         <input id="admin-input" class="admin-input" type="password" placeholder="كود الأدمن" aria-label="كود الأدمن">
         <button class="admin-submit" type="submit">دخول</button>
       </form>
-      <button id="admin-toggle" class="admin-toggle" type="button">🔒 أدمن</button>
+      <div id="admin-error" class="admin-error" aria-live="polite"></div>
     </div>
   </section>
 
@@ -1431,6 +1448,7 @@
       const adminToggle = document.getElementById('admin-toggle');
       const adminPanel = document.getElementById('admin-panel');
       const adminInput = document.getElementById('admin-input');
+      const adminError = document.getElementById('admin-error');
 
       const rocketCounterEl = document.getElementById('rocket-counter');
       const skyMessageEl = document.getElementById('sky-message');
@@ -2429,24 +2447,33 @@
         goToRooftop();
       });
 
-      adminToggle.addEventListener('click', () => {
-        adminPanel.classList.toggle('open');
-        if (adminPanel.classList.contains('open')) {
-          setTimeout(() => adminInput.focus(), 50);
+      adminToggle.parentElement.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+
+      adminToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        adminError.textContent = '';
+        const isOpen = adminPanel.classList.toggle('open');
+        if (isOpen) {
+          setTimeout(() => adminInput.focus(), 60);
         }
       });
 
       adminPanel.addEventListener('submit', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         if (adminInput.value.trim() === ADMIN_CODE) {
           if (cdInterval) {
             clearInterval(cdInterval);
             cdInterval = null;
           }
+          adminError.textContent = '';
           adminInput.value = '';
           adminPanel.classList.remove('open');
           goToRooftop();
         } else {
+          adminError.textContent = 'الكود غلط، جرب تاني';
           adminPanel.classList.remove('shake');
           void adminPanel.offsetWidth;
           adminPanel.classList.add('shake');
