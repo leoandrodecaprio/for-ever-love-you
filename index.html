@@ -370,6 +370,98 @@
       z-index: 3;
     }
 
+    /* Discreet Admin Preview at bottom of countdown */
+    .admin-wrap {
+      position: fixed;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .admin-toggle {
+      background: none;
+      border: 1px solid rgba(255, 143, 177, 0.16);
+      border-radius: 999px;
+      color: rgba(255, 241, 245, 0.34);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.72rem;
+      padding: 0.25rem 0.7rem;
+      cursor: pointer;
+      transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .admin-toggle:hover,
+    .admin-toggle:focus-visible {
+      color: rgba(255, 241, 245, 0.8);
+      border-color: rgba(255, 143, 177, 0.45);
+      background: rgba(45, 10, 78, 0.45);
+      outline: none;
+    }
+
+    .admin-panel {
+      display: none;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(13, 2, 33, 0.82);
+      border: 1px solid rgba(255, 143, 177, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .admin-panel.open {
+      display: flex;
+    }
+
+    .admin-panel.shake {
+      animation: adminShake 0.38s ease;
+    }
+
+    @keyframes adminShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .admin-input {
+      width: 130px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.82rem;
+      padding: 0.25rem 0.55rem;
+      outline: none;
+      direction: ltr;
+      text-align: center;
+    }
+
+    .admin-input::placeholder {
+      color: rgba(255, 241, 245, 0.42);
+      direction: rtl;
+    }
+
+    .admin-submit {
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--rose) 0%, var(--pink) 100%);
+      color: #fff;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.28rem 0.85rem;
+      cursor: pointer;
+    }
+
     /* =============================================
        SCENE 2: ROOFTOP
     ============================================= */
@@ -1064,6 +1156,14 @@
     </div>
 
     <p class="cd-date-hint">١ يناير ٢٠٢٧ — ١٢:٠٠ بالليل</p>
+
+    <div class="admin-wrap">
+      <form id="admin-panel" class="admin-panel" autocomplete="off">
+        <input id="admin-input" class="admin-input" type="password" placeholder="كود الأدمن" aria-label="كود الأدمن">
+        <button class="admin-submit" type="submit">دخول</button>
+      </form>
+      <button id="admin-toggle" class="admin-toggle" type="button">🔒 أدمن</button>
+    </div>
   </section>
 
   <!-- =============================================
@@ -1271,6 +1371,7 @@
       const TARGET_TIME = new Date('2027-01-01T00:00:00+02:00').getTime();
       const RING_WINDOW_MS = 24 * 60 * 60 * 1000; // 24h progress ring window
       const TEST_HASH = '#test-7391';
+      const ADMIN_CODE = 'youssef123';
       const MSG_STORAGE_KEY = 'caroline_ny_msg_idx';
 
       const COUNTDOWN_MESSAGES = [
@@ -1327,6 +1428,9 @@
       const cardSecs = document.getElementById('card-secs');
       const finalTenEl = document.getElementById('final-ten');
       const cdMsgEl = document.getElementById('cd-msg');
+      const adminToggle = document.getElementById('admin-toggle');
+      const adminPanel = document.getElementById('admin-panel');
+      const adminInput = document.getElementById('admin-input');
 
       const rocketCounterEl = document.getElementById('rocket-counter');
       const skyMessageEl = document.getElementById('sky-message');
@@ -2323,6 +2427,32 @@
       envelopeBtn.addEventListener('click', openEnvelope);
       replayBtn.addEventListener('click', () => {
         goToRooftop();
+      });
+
+      adminToggle.addEventListener('click', () => {
+        adminPanel.classList.toggle('open');
+        if (adminPanel.classList.contains('open')) {
+          setTimeout(() => adminInput.focus(), 50);
+        }
+      });
+
+      adminPanel.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (adminInput.value.trim() === ADMIN_CODE) {
+          if (cdInterval) {
+            clearInterval(cdInterval);
+            cdInterval = null;
+          }
+          adminInput.value = '';
+          adminPanel.classList.remove('open');
+          goToRooftop();
+        } else {
+          adminPanel.classList.remove('shake');
+          void adminPanel.offsetWidth;
+          adminPanel.classList.add('shake');
+          adminInput.value = '';
+          adminInput.focus();
+        }
       });
 
       // =============================================
